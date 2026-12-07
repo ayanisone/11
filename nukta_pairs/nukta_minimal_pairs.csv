@@ -126,21 +126,12 @@
 2. other nukta letter (क़ ख़ ग़ फ़) name pair,क़ फ़,शफीक,शफ़ीक़,Shaphik,Shafiq,nukta,,,no,U+0936 U+092B U+093C U+0940 U+0915 U+093C
 2. other nukta letter (क़ ख़ ग़ फ़) name pair,क़,साकिब,साक़िब,Sakib,Saqib,nukta,,,no,U+0938 U+093E U+0915 U+093C U+093F U+092C
 2. other nukta letter (क़ ख़ ग़ फ़) name pair,फ़,सूफिया,सूफ़िया,Suphiya,Sufiya,nukta,,,no,U+0938 U+0942 U+092B U+093C U+093F U+092F U+093E
-3. meaning changes with nukta,क़,कमर,क़मर,Kamar,Qamar,both valid,कमर = waist,क़मर = moon; name Qamar,no,U+0915 U+093C U+092E U+0930
-3. meaning changes with nukta,क़,कलम,क़लम,Kalam,Qalam,both valid,"कलम = cutting, graft",क़लम = pen,no,U+0915 U+093C U+0932 U+092E
-3. meaning changes with nukta,ख़,खान,ख़ान,Khaan,Xaan,both valid,खान = mine (quarry),"ख़ान = Khan (title, surname)",no,U+0916 U+093C U+093E U+0928
-3. meaning changes with nukta,ख़,खाना,ख़ाना,Khaana,Xaana,both valid,"खाना = food, to eat","ख़ाना = house, compartment",no,U+0916 U+093C U+093E U+0928 U+093E
-3. meaning changes with nukta,ख़,खार,ख़ार,Khaar,Xaar,both valid,"खार = alkali, salt",ख़ार = thorn,no,U+0916 U+093C U+093E U+0930
-3. meaning changes with nukta,ख़,खुदा,ख़ुदा,Khuda,Xuda,both valid,खुदा = dug,ख़ुदा = God,no,U+0916 U+093C U+0941 U+0926 U+093E
-3. meaning changes with nukta,ग़,गौर,ग़ौर,Gaur,Ghaur,both valid,गौर = fair-skinned; surname Gaur,ग़ौर = careful thought,no,U+0917 U+093C U+094C U+0930
-3. meaning changes with nukta,ज़,जंग,ज़ंग,Jang,Zang,both valid,जंग = war,ज़ंग = rust,no,U+091C U+093C U+0902 U+0917
-3. meaning changes with nukta,ज़,जरा,ज़रा,Jara,Zara,both valid,जरा = old age,ज़रा = a little; name Zara,no,U+091C U+093C U+0930 U+093E
-3. meaning changes with nukta,ज़,जलील,ज़लील,Jaleel,Zaleel,both valid,जलील = name Jaleel (glorious),"ज़लील = humiliated, disgraced",no,U+091C U+093C U+0932 U+0940 U+0932
-3. meaning changes with nukta,ज़,जीना,ज़ीना,Jeena,Zeena,both valid,जीना = to live,ज़ीना = staircase,no,U+091C U+093C U+0940 U+0928 U+093E
-3. meaning changes with nukta,ज़,तेज,तेज़,Tej,Tez,both valid,"तेज = radiance, brilliance; name Tej","तेज़ = fast, sharp",YES - dictionary entry for the plain form will also fire on the nukta form,U+0924 U+0947 U+091C U+093C
-3. meaning changes with nukta,फ़,फन,फ़न,Phan,Fan,both valid,फन = hood of a snake,"फ़न = art, skill",no,U+092B U+093C U+0928
-3. meaning changes with nukta,ज़,बाज,बाज़,Baaj,Baaz,both valid,बाज = falcon,बाज़ (आना) = to desist,YES - dictionary entry for the plain form will also fire on the nukta form,U+092C U+093E U+091C U+093C
-3. meaning changes with nukta,ज़,मजीद,मज़ीद,Majeed,Mazeed,both valid,मजीद = name Majeed (glorious),"मज़ीद = more, further",no,U+092E U+091C U+093C U+0940 U+0926
-3. meaning changes with nukta,ज़,राज,राज़,Raaj,Raaz,both valid,"राज = rule, kingdom; name Raj",राज़ = secret,YES - dictionary entry for the plain form will also fire on the nukta form,U+0930 U+093E U+091C U+093C
-3. meaning changes with nukta,ज़,राजी,राज़ी,Raji,Raazi,both valid,राजी = name Raji,"राज़ी = willing, agreed",no,U+0930 U+093E U+091C U+093C U+0940
-3. meaning changes with nukta,ज़,सजा,सज़ा,Saja,Saza,both valid,सजा = decorated,सज़ा = punishment,no,U+0938 U+091C U+093C U+093E
+3. name whose nukta form means something else,क़,कमर,क़मर,Kamar,Qamar,क़मर = name Qamar,कमर = waist,क़मर = moon; name Qamar,no,U+0915 U+093C U+092E U+0930
+3. name whose nukta form means something else,ख़,खान,ख़ान,Khaan,Xaan,ख़ान = surname/title Khan,खान = mine (quarry),"ख़ान = Khan (title, surname)",no,U+0916 U+093C U+093E U+0928
+3. name whose nukta form means something else,ग़,गौर,ग़ौर,Gaur,Ghaur,गौर = surname Gaur,गौर = fair-skinned; surname Gaur,ग़ौर = careful thought,no,U+0917 U+093C U+094C U+0930
+3. name whose nukta form means something else,ज़,जरा,ज़रा,Jara,Zara,ज़रा = name Zara,जरा = old age,ज़रा = a little; name Zara,no,U+091C U+093C U+0930 U+093E
+3. name whose nukta form means something else,ज़,जलील,ज़लील,Jaleel,Zaleel,जलील = name Jaleel,जलील = name Jaleel (glorious),"ज़लील = humiliated, disgraced",no,U+091C U+093C U+0932 U+0940 U+0932
+3. name whose nukta form means something else,ज़,तेज,तेज़,Tej,Tez,तेज = name Tej,"तेज = radiance, brilliance; name Tej","तेज़ = fast, sharp",YES - dictionary entry for the plain form will also fire on the nukta form,U+0924 U+0947 U+091C U+093C
+3. name whose nukta form means something else,ज़,मजीद,मज़ीद,Majeed,Mazeed,मजीद = name Majeed,मजीद = name Majeed (glorious),"मज़ीद = more, further",no,U+092E U+091C U+093C U+0940 U+0926
+3. name whose nukta form means something else,ज़,राज,राज़,Raaj,Raaz,both: राज = name Raj; राज़ = surname/name Raaz,"राज = rule, kingdom; name Raj",राज़ = secret,YES - dictionary entry for the plain form will also fire on the nukta form,U+0930 U+093E U+091C U+093C
+3. name whose nukta form means something else,ज़,राजी,राज़ी,Raji,Raazi,राजी = name Raji,राजी = name Raji,"राज़ी = willing, agreed",no,U+0930 U+093E U+091C U+093C U+0940
