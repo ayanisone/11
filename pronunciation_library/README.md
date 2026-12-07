@@ -31,3 +31,12 @@ Until Cartesia fixes this, the library must be applied client-side.
 
 ## Re-verify when
 the model snapshot or the voice changes — fixes are learned behaviour, not rules.
+
+## raj_names.csv (names with राज, Devanagari only)
+Built under the rule "no visible change to the text": no syllable splitting, no Roman letters.
+Each row says what to send to sonic-3.6 (`language: hi`) and how it tested.
+- 11 of 12 names need **no change**: sent exactly as written, ज in राज measured as j in every take.
+- **नटराज** is the exception: as written, its final ज is spoken as z ("Nataraz") in 12/12 takes across
+  auto/hi/en-IN/mr. Inserting an invisible zero-width non-joiner (U+200C) after ट — `नट‌राज`,
+  which displays identically — gave j in 8/8 takes (auto and hi). `send_as_codepoints` shows it.
+- Avoid `language: mr`: it produced 7–11 s runaway takes.
