@@ -85,7 +85,7 @@ def judge(name, x, sr, max_len_s):
     s = fric_segments(x, sr)
     lo = sum(c < J_MAX_KHZ for c in s)
     hi = sum(c >= Z_MIN_KHZ for c in s)
-    allowed_hi = nuk + name.count("स") + name.count("फ")  # s and f also hiss high
+    allowed_hi = nuk + name.count("स")  # s also hisses high (f measured 5-7 kHz, so no allowance)
     ambiguous = any(J_MAX_KHZ <= c < Z_MIN_KHZ for c in s) and plain > 0  # between j and z: don't trust
     ok = (len(x) / sr <= max_len_s and max_gap_ms(x, sr) < 80
           and lo >= plain and hi >= nuk and hi <= allowed_hi and not ambiguous)
@@ -95,7 +95,7 @@ def judge(name, x, sr, max_len_s):
 # ---------- pronunciation library (applied client-side, whole words only) ----------
 # Cartesia's own pronunciation dictionary is NOT used: with Devanagari "sounds-like" entries,
 # sonic-3.6 reads its internal tag aloud ("sub alias ... /sub"), tested 2026-12-07.
-LIB_FIELDS = ["word", "send_as", "issue", "verified_model", "verified_voice", "hiss_khz", "notes"]
+LIB_FIELDS = ["word", "send_as", "locale", "issue", "verified_model", "verified_voice", "hiss_khz", "notes"]
 
 
 def load_library(path):
@@ -106,7 +106,7 @@ def load_library(path):
 
 def apply_library(name, lib):
     """Replace whole words only (split on spaces), so 'एजाज' never matches inside 'एजाज़'."""
-    return " ".join(lib[w]["send_as"] if w in lib else w for w in name.split(" "))
+    return " ".join(lib[w]["send_as"] if w in lib else w for w in name.split(" "))  # used only to detect library hits
 
 
 def save_library(path, lib):
@@ -153,29 +153,50 @@ MAT = {"ा": "aa", "ि": "i", "ी": "ee", "ु": "u", "ू": "oo", "े": "e"
 
 
 def romanize(text):
-    """Plain-letter romanization (ज -> 'j', never 'z'); spaces become hyphens so syllables stay split."""
+    """Plain-letter romanization (ज -> 'j', never 'z') with Hindi schwa deletion:
+    the inherent 'a' is dropped word-finally and in V C _ C V position (अमजद -> amjad)."""
     out = []
     for word in text.split(" "):
-        s, i = "", 0
+        ak, i = [], 0                      # aksaras: [consonant_roman, vowel_roman or None(inherent) or '' (virama)]
         while i < len(word):
             ch = word[i]
             if ch in CONS:
-                s += CONS[ch]; nxt = word[i + 1:i + 2]
+                c = CONS[ch]; nxt = word[i + 1:i + 2]
                 if nxt == NUKTA:
                     i += 1; nxt = word[i + 1:i + 2]
                 if nxt in MAT:
-                    s += MAT[nxt]; i += 1
-                elif nxt != VIRAMA and i + 1 < len(word):
-                    s += "a"
+                    ak.append([c, MAT[nxt]]); i += 1
                 elif nxt == VIRAMA:
-                    i += 1
+                    ak.append([c, ""]); i += 1
+                else:
+                    ak.append([c, None])
             elif ch in VOW:
-                s += VOW[ch]
-            elif ch in MAT:
-                s += MAT[ch]
+                ak.append(["", VOW[ch]])
+            elif ch in MAT and ak:
+                ak[-1][1] = (ak[-1][1] or "") + MAT[ch]
             i += 1
-        out.append(s)
+        n = len(ak)
+        for k in range(n - 1, -1, -1):     # right-to-left schwa deletion
+            if ak[k][1] is None and ak[k][0]:
+                if k == n - 1:
+                    ak[k][1] = ""
+                elif k > 0 and ak[k - 1][1] not in ("",) and ak[k + 1][0] and ak[k + 1][1] != "":
+                    ak[k][1] = ""
+                else:
+                    ak[k][1] = "a"
+        out.append("".join(c + (v or "") for c, v in ak))
     return "-".join(out).capitalize()
+
+
+def romanize_word(word):
+    """One whole word in English-style Roman letters: ज -> j, final ज -> dge (English
+    drops a bare final 'j'), long vowels aa/ee/oo, final 'aa' -> 'a'."""
+    r = romanize(word).replace("-", "")
+    if word.rstrip(NUKTA).endswith(JA) and r.endswith("j"):
+        r = r[:-1] + "dge"
+    if r.endswith("aa"):
+        r = r[:-1]
+    return r[:1].upper() + r[1:]
 
 
 # ---------- Cartesia ----------
@@ -183,7 +204,7 @@ def tts(text, voice, lang, rate, model):
     body = {"model_id": model, "transcript": text, "voice": voice, "normalization": "off",
             "output_format": {"container": "raw", "encoding": "pcm_s16le", "sample_rate": rate}}
     if lang:
-        body["language"] = lang
+        body["locale" if "-" in lang else "language"] = lang
     h = {"Cartesia-Version": "2026-08-14", "Content-Type": "application/json"}
     if os.environ.get("CARTESIA_API_KEY"):
         h["X-API-Key"] = os.environ["CARTESIA_API_KEY"]
@@ -218,32 +239,30 @@ def main():
     def run(item):
         i, name = item
         tries, best = 0, None
-        cands = candidates(name)
-        lib_text = apply_library(name, lib)
-        if lib_text != name:           # known word: try the library spelling first
-            cands = [lib_text] + [c for c in cands if c != lib_text]
-        roman = [romanize(t) for t in cands[1:]] if expected(name)[0] else []
-        roman = list(dict.fromkeys(roman))
-        # pass 1: every Devanagari spelling, a.takes each
-        # pass 2 (only if still failing): Devanagari respellings, a.retry_takes each
-        # pass 3 (only if still failing): romanized respellings (ज written as 'j'), a.retry_takes each
-        plan = ([(t, a.takes) for t in cands] + [(t, a.retry_takes) for t in (cands[1:] or cands)]
-                + [(t, a.retry_takes) for t in roman])
-        for text, n_takes in plan:
+        # No syllable splitting. Order: library spelling (if any) -> as written -> whole-word roman (en-IN)
+        cands = [(name, a.language)]
+        if expected(name)[0]:
+            roman = " ".join(lib[w]["send_as"] if w in lib else romanize_word(w) if JA in w else romanize(w).replace("-", "").capitalize()
+                             for w in name.split(" "))
+            cands.append((roman, "en-IN"))
+        if apply_library(name, lib) != name:
+            cands = [cands[-1]] + cands[:-1]
+        plan = [(c, a.takes) for c in cands] + [(c, a.retry_takes) for c in (cands[1:] or cands)]
+        for (text, loc), n_takes in plan:
             for _ in range(n_takes):
                 tries += 1
-                x = tts(text, a.voice, a.language, a.rate, a.model)
+                x = tts(text, a.voice, loc, a.rate, a.model)
                 ok, s = judge(name, x, a.rate, max_len(name))
                 if best is None or ok:
-                    best = (text, x, s, ok)
+                    best = (text, x, s, ok, loc)
                 if ok:
                     break
             if best[3]:
                 break
-        text, x, s, ok = best
+        text, x, s, ok, loc = best
         fn = f"{i:05d}_{name}.wav"
         write_wav(os.path.join(a.out, fn), x, a.rate)
-        return dict(file=fn, written_name=name, text_sent=text, respelled=text != name,
+        return dict(file=fn, written_name=name, text_sent=text, locale=loc or "(auto)", respelled=text != name,
                     seconds=round(len(x) / a.rate, 2), hiss_khz=" ".join(map(str, s)),
                     status="ok" if ok else "REVIEW", takes=tries)
 
@@ -260,7 +279,7 @@ def main():
     for r in rows:                     # grow the library with single-word fixes found in this run
         n = r["written_name"]
         if r["respelled"] and r["status"] == "ok" and " " not in n and n not in lib:
-            lib[n] = {"word": n, "send_as": r["text_sent"], "issue": "ज→z (should be j)",
+            lib[n] = {"word": n, "send_as": r["text_sent"], "locale": r["locale"], "issue": "ज→z (should be j)",
                       "verified_model": a.model, "verified_voice": a.voice, "hiss_khz": r["hiss_khz"]}
             added += 1
     if a.library:
