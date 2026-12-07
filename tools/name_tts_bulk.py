@@ -86,9 +86,34 @@ def judge(name, x, sr, max_len_s):
     lo = sum(c < J_MAX_KHZ for c in s)
     hi = sum(c >= Z_MIN_KHZ for c in s)
     allowed_hi = nuk + name.count("स") + name.count("फ")  # s and f also hiss high
+    ambiguous = any(J_MAX_KHZ <= c < Z_MIN_KHZ for c in s) and plain > 0  # between j and z: don't trust
     ok = (len(x) / sr <= max_len_s and max_gap_ms(x, sr) < 80
-          and lo >= plain and hi >= nuk and hi <= allowed_hi)
+          and lo >= plain and hi >= nuk and hi <= allowed_hi and not ambiguous)
     return ok, s
+
+
+# ---------- pronunciation library (applied client-side, whole words only) ----------
+# Cartesia's own pronunciation dictionary is NOT used: with Devanagari "sounds-like" entries,
+# sonic-3.6 reads its internal tag aloud ("sub alias ... /sub"), tested 2026-12-07.
+LIB_FIELDS = ["word", "send_as", "issue", "verified_model", "verified_voice", "hiss_khz", "notes"]
+
+
+def load_library(path):
+    if not path or not os.path.exists(path):
+        return {}
+    return {r["word"]: r for r in csv.DictReader(open(path, encoding="utf-8"))}
+
+
+def apply_library(name, lib):
+    """Replace whole words only (split on spaces), so 'एजाज' never matches inside 'एजाज़'."""
+    return " ".join(lib[w]["send_as"] if w in lib else w for w in name.split(" "))
+
+
+def save_library(path, lib):
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=LIB_FIELDS); w.writeheader()
+        for r in lib.values():
+            w.writerow({k: r.get(k, "") for k in LIB_FIELDS})
 
 
 # ---------- respelling candidates ----------
@@ -181,7 +206,11 @@ def main():
     ap.add_argument("--takes", type=int, default=2, help="takes per candidate spelling")
     ap.add_argument("--retry-takes", type=int, default=4, help="extra takes per respelling for names still failing")
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--library", default=os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                     "..", "pronunciation_library", "hindi_names.csv"),
+                    help="pronunciation library CSV (read before, updated after the run)")
     a = ap.parse_args()
+    lib = load_library(a.library)
     os.makedirs(a.out, exist_ok=True)
     names = [l.strip() for l in open(a.names, encoding="utf-8") if l.strip()]
     max_len = lambda n: 0.6 + 0.12 * len(n)  # runaway guard, scales with name length
@@ -190,12 +219,15 @@ def main():
         i, name = item
         tries, best = 0, None
         cands = candidates(name)
+        lib_text = apply_library(name, lib)
+        if lib_text != name:           # known word: try the library spelling first
+            cands = [lib_text] + [c for c in cands if c != lib_text]
         roman = [romanize(t) for t in cands[1:]] if expected(name)[0] else []
         roman = list(dict.fromkeys(roman))
         # pass 1: every Devanagari spelling, a.takes each
         # pass 2 (only if still failing): Devanagari respellings, a.retry_takes each
         # pass 3 (only if still failing): romanized respellings (ज written as 'j'), a.retry_takes each
-        plan = ([(t, a.takes) for t in cands] + [(t, a.retry_takes) for t in cands[1:]]
+        plan = ([(t, a.takes) for t in cands] + [(t, a.retry_takes) for t in (cands[1:] or cands)]
                 + [(t, a.retry_takes) for t in roman])
         for text, n_takes in plan:
             for _ in range(n_takes):
@@ -224,6 +256,16 @@ def main():
              for r in rows if r["respelled"] and r["status"] == "ok"]
     json.dump(fixes, open(os.path.join(a.out, "pronunciation_dictionary.json"), "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)
+    added = 0
+    for r in rows:                     # grow the library with single-word fixes found in this run
+        n = r["written_name"]
+        if r["respelled"] and r["status"] == "ok" and " " not in n and n not in lib:
+            lib[n] = {"word": n, "send_as": r["text_sent"], "issue": "ज→z (should be j)",
+                      "verified_model": a.model, "verified_voice": a.voice, "hiss_khz": r["hiss_khz"]}
+            added += 1
+    if a.library:
+        save_library(a.library, lib)
+    print(f"library: {len(lib)} words ({added} added this run) -> {a.library}")
     review = [r["written_name"] for r in rows if r["status"] != "ok"]
     open(os.path.join(a.out, "needs_review.txt"), "w", encoding="utf-8").write("\n".join(review))
     print(f"{len(rows)} names | ok {len(rows) - len(review)} | review {len(review)} | "
