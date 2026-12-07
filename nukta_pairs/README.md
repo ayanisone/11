@@ -4,7 +4,7 @@
 
 | column | meaning |
 |---|---|
-| category | 1 = ज/ज़ name pairs, 2 = क़/ख़/ग़/फ़ name pairs, 3 = names whose other spelling has a different meaning |
+| category | 1 = ज/ज़ name pairs, 2 = क़ name pairs, 3 = names whose other spelling has a different meaning (फ़, ग़, ख़ pairs removed) |
 | without_nukta / with_nukta | the two Devanagari spellings |
 | common_spelling | which form is the usual correct spelling of the name (plain = Urdu jeem/plain letter) |
 | meaning_without / meaning_with | filled where the meaning differs |
